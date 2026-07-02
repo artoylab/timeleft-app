@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>TIME LEFT</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000705">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TIME LEFT">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/favicon-32.png">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;900&family=Share+Tech+Mono&display=swap');
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: radial-gradient(circle at 50% 30%, #001a12 0%, #000705 60%, #000 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Share Tech Mono', monospace;
+    color: #00ff9d;
+    overflow-x: hidden;
+    padding: 20px;
+  }
+
+  body::before {
+    content:'';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, rgba(0,255,157,0.03) 0px, rgba(0,255,157,0.03) 1px, transparent 1px, transparent 3px);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 480px;
+    text-align: center;
+    z-index: 1;
+  }
+
+  .brand {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900;
+    font-size: 1.1rem;
+    letter-spacing: 0.5em;
+    color: #00ff9d;
+    text-shadow: 0 0 10px #00ff9d, 0 0 30px #00ff9d55;
+    margin-bottom: 6px;
+  }
+
+  .subbrand {
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    color: #007a54;
+    margin-bottom: 40px;
+  }
+
+  .setup {
+    background: rgba(0, 30, 20, 0.4);
+    border: 1px solid #00ff9d44;
+    border-radius: 4px;
+    padding: 30px 25px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 0 40px #00ff9d22, inset 0 0 20px #00ff9d11;
+  }
+
+  .setup label {
+    display:block;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    color: #00ff9daa;
+    margin-bottom: 10px;
+    text-align: left;
+  }
+
+  .setup input[type="date"] {
+    width: 100%;
+    background: #000;
+    border: 1px solid #00ff9d66;
+    color: #00ff9d;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1rem;
+    padding: 12px;
+    border-radius: 3px;
+    outline: none;
+    margin-bottom: 20px;
+  }
+
+  .setup input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(56%) sepia(84%) saturate(1653%) hue-rotate(110deg) brightness(103%) contrast(101%);
+  }
+
+  .setup button {
+    width: 100%;
+    background: linear-gradient(180deg, #00ff9d, #00b377);
+    border: none;
+    color: #000;
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    padding: 14px;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    box-shadow: 0 0 20px #00ff9d88;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .setup button:active { transform: scale(0.97); }
+
+  .clock-view { display: none; }
+
+  .life-bar-wrap {
+    margin-bottom: 30px;
+  }
+  .life-bar {
+    height: 6px;
+    width: 100%;
+    background: #001f14;
+    border: 1px solid #00ff9d44;
+    border-radius: 3px;
+    overflow: hidden;
+    position: relative;
+  }
+  .life-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #00ff9d, #ffb347, #ff3b3b);
+    box-shadow: 0 0 10px #00ff9d;
+    transition: width 1s linear;
+  }
+  .life-bar-label {
+    display:flex;
+    justify-content: space-between;
+    font-size: 0.6rem;
+    color: #00ff9d88;
+    margin-top: 6px;
+    letter-spacing: 0.1em;
+  }
+
+  .main-timer {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900;
+    font-size: clamp(2.1rem, 9vw, 3.2rem);
+    letter-spacing: 0.02em;
+    color: #00ff9d;
+    text-shadow: 0 0 10px #00ff9d, 0 0 40px #00ff9d99, 0 0 80px #00ff9d44;
+    margin-bottom: 6px;
+    animation: flicker 4s infinite;
+  }
+
+  @keyframes flicker {
+    0%, 96%, 100% { opacity: 1; }
+    97% { opacity: 0.85; }
+    98% { opacity: 1; }
+  }
+
+  .main-timer.warning {
+    color: #ffb347;
+    text-shadow: 0 0 10px #ffb347, 0 0 40px #ffb34799;
+  }
+  .main-timer.critical {
+    color: #ff3b3b;
+    text-shadow: 0 0 10px #ff3b3b, 0 0 40px #ff3b3b99;
+  }
+
+  .timer-caption {
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    color: #00ff9d77;
+    margin-bottom: 35px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 30px;
+  }
+
+  .unit {
+    background: rgba(0, 30, 20, 0.5);
+    border: 1px solid #00ff9d33;
+    border-radius: 4px;
+    padding: 14px 4px;
+  }
+
+  .unit .num {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #00ff9d;
+    text-shadow: 0 0 8px #00ff9d99;
+  }
+
+  .unit .lbl {
+    font-size: 0.55rem;
+    color: #00ff9d88;
+    letter-spacing: 0.15em;
+    margin-top: 4px;
+  }
+
+  .stats {
+    text-align: left;
+    font-size: 0.75rem;
+    line-height: 2;
+    color: #00ff9dcc;
+    border-top: 1px solid #00ff9d33;
+    padding-top: 16px;
+  }
+  .stats span { color: #00ff9d; font-weight: bold; }
+
+  .reset {
+    margin-top: 25px;
+    background: transparent;
+    border: 1px solid #00ff9d55;
+    color: #00ff9d88;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    padding: 10px 16px;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+
+  .quote {
+    margin-top: 20px;
+    font-size: 0.65rem;
+    color: #00ff9d55;
+    font-style: italic;
+    letter-spacing: 0.05em;
+  }
+
+  .daily-msg {
+    margin: 24px 0;
+    background: linear-gradient(180deg, rgba(0,255,157,0.08), rgba(0,255,157,0.02));
+    border: 1px solid #00ff9d55;
+    border-left: 3px solid #00ff9d;
+    border-radius: 4px;
+    padding: 18px 16px;
+    text-align: left;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .daily-msg::before {
+    content: 'MENSAJE DEL DÍA';
+    display: block;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.55rem;
+    letter-spacing: 0.25em;
+    color: #00ff9d99;
+    margin-bottom: 10px;
+  }
+
+  .daily-msg-text {
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: #d4fff0;
+  }
+
+  .daily-msg-date {
+    margin-top: 10px;
+    font-size: 0.55rem;
+    color: #00ff9d55;
+    letter-spacing: 0.1em;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="brand">TIME LEFT</div>
+  <div class="subbrand">— YOUR CLOCK IS RUNNING —</div>
+
+  <div class="setup" id="setup">
+    <label>FECHA DE NACIMIENTO</label>
+    <input type="date" id="birthdate">
+    <button onclick="startClock()">SINCRONIZAR RELOJ</button>
+  </div>
+
+  <div class="clock-view" id="clockView">
+    <div class="life-bar-wrap">
+      <div class="life-bar"><div class="life-bar-fill" id="lifeBarFill"></div></div>
+      <div class="life-bar-label">
+        <span id="pctLived">0% VIVIDO</span>
+        <span>LÍMITE: 90 AÑOS</span>
+      </div>
+    </div>
+
+    <div class="main-timer" id="mainTimer">--</div>
+    <div class="timer-caption">AÑOS RESTANTES ESTIMADOS</div>
+
+    <div class="grid">
+      <div class="unit"><div class="num" id="days">00</div><div class="lbl">DÍAS</div></div>
+      <div class="unit"><div class="num" id="hours">00</div><div class="lbl">HORAS</div></div>
+      <div class="unit"><div class="num" id="mins">00</div><div class="lbl">MIN</div></div>
+      <div class="unit"><div class="num" id="secs">00</div><div class="lbl">SEG</div></div>
+    </div>
+
+    <div class="stats">
+      <div>Fecha límite estimada: <span id="deathDate">--</span></div>
+      <div>Edad actual: <span id="currentAge">--</span></div>
+      <div>Segundos vividos: <span id="secondsLived">--</span></div>
+      <div>Segundos restantes: <span id="secondsLeft">--</span></div>
+    </div>
+
+    <div class="daily-msg">
+      <div class="daily-msg-text" id="dailyMsgText">--</div>
+      <div class="daily-msg-date" id="dailyMsgDate">--</div>
+    </div>
+
+    <div class="quote">"For a few to be immortal, many must die." — IN TIME</div>
+
+    <button class="reset" onclick="resetClock()">CAMBIAR FECHA</button>
+  </div>
+</div>
+
+<script>
+let interval = null;
+const LIFESPAN_YEARS = 90;
+
+const DAILY_MESSAGES = [
+  "Si hoy fuera tu último día, ¿seguirías perdiendo el tiempo en lo mismo?",
+  "No estás ahorrando tiempo para después. Lo estás gastando ahora mismo.",
+  "Llama a esa persona hoy. No des por hecho que habrá un mañana para hacerlo.",
+  "El reloj no negocia contigo. Actúa como si lo supieras.",
+  "Hoy es el único día garantizado que tienes. El resto es apuesta.",
+  "¿Qué harías distinto si supieras que es tu última semana así?",
+  "Deja de posponer lo importante por lo urgente que no importa.",
+  "Vive hoy como si el saldo se acabara a medianoche.",
+  "Nadie extiende su tiempo pidiéndolo. Úsalo mientras corre.",
+  "Haz algo hoy que tu yo de 90 años recuerde con orgullo.",
+  "El tiempo perdido en pantallas no vuelve. Elige con quién estar.",
+  "No esperes el momento perfecto. El momento es este.",
+  "Si te queda un día, ¿a quién le dirías que lo quieres?",
+  "Cada segundo que dudas es un segundo que no se repite.",
+  "Vive con urgencia, no con ansiedad. Hay diferencia.",
+  "Perdona algo hoy. El rencor cuesta tiempo que no te sobra.",
+  "Haz la cosa incómoda. El tiempo no espera a que te sientas listo.",
+  "Agradece en voz alta a alguien hoy, antes de que sea tarde para decirlo.",
+  "Tu cuerpo también corre contra el reloj. Cuídalo hoy, no mañana.",
+  "El tiempo que no disfrutas también se descuenta.",
+  "No dejes para 'algún día' lo que puedes vivir hoy.",
+  "Sal, mira el sol, respira. Eso también es tiempo bien vivido.",
+  "Un día menos de vida es también un día más de oportunidad. Úsalo.",
+  "Nadie en su lecho de muerte pidió más horas de trabajo.",
+  "Haz las paces contigo mismo hoy. El tiempo no perdona la autocrítica eterna.",
+  "Ríete fuerte hoy. Cuenta como tiempo bien invertido.",
+  "Aprende algo nuevo hoy, aunque sea pequeño. El tiempo también se mide en crecimiento.",
+  "Dile a alguien lo que sientes. El silencio no se recupera.",
+  "El descanso también es vivir. No lo sacrifiques todo por producir.",
+  "Hoy es un regalo que no vuelve a envolverse igual."
+];
+
+function getDailyMessage() {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), 0, 0);
+  const diff = now - start;
+  const dayOfYear = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const index = dayOfYear % DAILY_MESSAGES.length;
+  return DAILY_MESSAGES[index];
+}
+
+function renderDailyMessage() {
+  const msgEl = document.getElementById('dailyMsgText');
+  const dateEl = document.getElementById('dailyMsgDate');
+  if (!msgEl) return;
+  msgEl.textContent = getDailyMessage();
+  const today = new Date();
+  dateEl.textContent = today.toLocaleDateString('es-ES', { weekday:'long', day:'2-digit', month:'long', year:'numeric' }).toUpperCase();
+}
+
+function startClock() {
+  const val = document.getElementById('birthdate').value;
+  if (!val) {
+    alert('Introduce tu fecha de nacimiento');
+    return;
+  }
+  const birth = new Date(val + 'T00:00:00');
+  const death = new Date(birth);
+  death.setFullYear(death.getFullYear() + LIFESPAN_YEARS);
+
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('clockView').style.display = 'block';
+  document.getElementById('deathDate').textContent = death.toLocaleDateString('es-ES', { day:'2-digit', month:'long', year:'numeric' });
+
+  renderDailyMessage();
+
+  if (interval) clearInterval(interval);
+  update(birth, death);
+  interval = setInterval(() => update(birth, death), 1000);
+}
+
+function update(birth, death) {
+  const now = new Date();
+  const totalMs = death - birth;
+  const livedMs = now - birth;
+  const leftMs = death - now;
+
+  if (leftMs <= 0) {
+    document.getElementById('mainTimer').textContent = '00';
+    document.getElementById('mainTimer').className = 'main-timer critical';
+    clearInterval(interval);
+    return;
+  }
+
+  const pct = Math.min(100, (livedMs / totalMs) * 100);
+  document.getElementById('lifeBarFill').style.width = pct + '%';
+  document.getElementById('pctLived').textContent = pct.toFixed(2) + '% VIVIDO';
+
+  const yearsLeft = leftMs / (1000 * 60 * 60 * 24 * 365.25);
+  const timerEl = document.getElementById('mainTimer');
+  timerEl.textContent = yearsLeft.toFixed(4);
+  timerEl.className = 'main-timer' + (yearsLeft < 5 ? ' critical' : yearsLeft < 20 ? ' warning' : '');
+
+  let remainder = leftMs;
+  const days = Math.floor(remainder / (1000*60*60*24));
+  remainder -= days * (1000*60*60*24);
+  const hours = Math.floor(remainder / (1000*60*60));
+  remainder -= hours * (1000*60*60);
+  const mins = Math.floor(remainder / (1000*60));
+  remainder -= mins * (1000*60);
+  const secs = Math.floor(remainder / 1000);
+
+  document.getElementById('days').textContent = days.toLocaleString('es-ES');
+  document.getElementById('hours').textContent = String(hours).padStart(2,'0');
+  document.getElementById('mins').textContent = String(mins).padStart(2,'0');
+  document.getElementById('secs').textContent = String(secs).padStart(2,'0');
+
+  const ageYears = livedMs / (1000*60*60*24*365.25);
+  document.getElementById('currentAge').textContent = ageYears.toFixed(2) + ' años';
+  document.getElementById('secondsLived').textContent = Math.floor(livedMs/1000).toLocaleString('es-ES');
+  document.getElementById('secondsLeft').textContent = Math.floor(leftMs/1000).toLocaleString('es-ES');
+}
+
+function resetClock() {
+  if (interval) clearInterval(interval);
+  document.getElementById('setup').style.display = 'block';
+  document.getElementById('clockView').style.display = 'none';
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(err => console.log('SW error:', err));
+  });
+}
+
+</script>
+
+</body>
+</html>
